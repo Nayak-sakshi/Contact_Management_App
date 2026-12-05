@@ -16,8 +16,8 @@ const CreateContact = asyncHandler(async (req, res) =>{
     console.log("The request body is :", req.body);
     const { name, email, phone } = req.body;
     if(!name || !email || !phone){
-        res.status(404);
-        throw new Error("All feilds are mandotory");
+        res.status(400);
+        throw new Error("All fields are mandatory");
     }
     const contact = await Contact.create({
         name,
@@ -39,6 +39,10 @@ const getContact = asyncHandler(async (req, res) =>{
         res.status(404);
         throw new Error("Contact not found");
     }
+    if (contact.user_id.toString() !== req.user.id){
+        res.status(403);
+        throw new Error("User don't have permission to view other user contacts");
+    }
     res.status(200).json(contact);
 
 });
@@ -58,10 +62,12 @@ const updateContact = asyncHandler(async (req, res) =>{
         throw new Error(" User Don't have permission to update other user contacts");
     }
 
+    // Only allow the editable fields, so user_id can't be reassigned.
+    const { name, email, phone } = req.body;
     const updatedContact = await Contact.findByIdAndUpdate(
         req.params.id,
-        req.body,
-        { new: true }
+        { name, email, phone },
+        { new: true, runValidators: true }
     );
 
     res.status(200).json(updatedContact);
@@ -81,7 +87,7 @@ const deleteContact = asyncHandler(async (req, res) => {
 
     if (contact.user_id.toString() !== req.user.id){
         res.status(403);
-        throw new Error(" User Don't have permission to update other user contacts");
+        throw new Error(" User Don't have permission to delete other user contacts");
     }
     await Contact.deleteOne({ _id: req.params.id}) ;
 

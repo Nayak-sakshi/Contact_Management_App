@@ -15,6 +15,10 @@ const userSchema = mongoose.Schema(
       type: String,
       required: [true, "Please add the user password"],
     },
+    passwordResetTokenHash: { type: String, index: { sparse: true } },
+    passwordResetExpiresAt: Date,
+    passwordResetRequestedAt: Date,
+    sessionVersion: { type: Number, default: 0 },
   },
   {
     timestamps: true,
