@@ -1,47 +1,22 @@
 const { constants } = require("../constants");
+
+const titles = {
+  [constants.VALIDATION_ERROR]: "Validation Failed",
+  [constants.UNAUTHORIZED]: "Unauthorized",
+  [constants.FORBIDDEN]: "Forbidden",
+  [constants.NOT_FOUND]: "Not Found",
+  [constants.SERVER_ERROR]: "Server error",
+};
+
 const errorHandler = (err, req, res, next) => {
-  const statusCode = res.statusCode ? res.statusCode : 500;
-  switch (statusCode) {
-    case constants.VALIDATION_ERROR:
-      res.json({
-        title: "Validation Failed",
-        message: err.message,
-        stackTrace: err.stack,
-      });
-      break;
-
-    case constants.NOT_FOUND:
-      res.json({
-        title: "Not Found",
-        message: err.message,
-        stackTrace: err.stack,
-      });
-
-    case constants.UNAUTHORIZED:
-      res.json({
-        title: "Unauthorized",
-        message: err.message,
-        stackTrace: err.stack,
-      });
-
-    case constants.FORBIDDEN:
-      res.json({
-        title: "Forbidden",
-        message: err.message,
-        stackTrace: err.stack,
-      });
-
-    case constants.SERVER_ERROR:
-      res.json({
-        title: "Server error",
-        message: err.message,
-        stackTrace: err.stack,
-      });
-
-    default:
-        console.log("No Error, All good !");
-      break;
-  }
+  // Errors thrown without a status (e.g. a malformed id) would otherwise leave
+  // the status at 200 and the request hanging, so fall back to 500.
+  const statusCode = res.statusCode >= 400 ? res.statusCode : constants.SERVER_ERROR;
+  res.status(statusCode).json({
+    title: titles[statusCode] || "Error",
+    message: err.message,
+    stackTrace: process.env.NODE_ENV === "production" ? undefined : err.stack,
+  });
 };
 
 module.exports = errorHandler;
